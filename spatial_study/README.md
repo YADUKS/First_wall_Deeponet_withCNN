@@ -269,3 +269,45 @@ be verified on Sunbird2. The original reported N=800 values are historical
 results, not new tests from this repository. Material degradation, variable
 HTC along the interface, CHT and OOD geometries have not been implemented
 in this spatial study. See ATTRIBUTION.md and the GPL-3.0 license at repository root.
+
+## 7. Extend the original vanilla DeepONet to N=3200
+
+For the original Sunbird Feature_Learning dataset (N=1600 total, 800 per
+family), use the separate extension utility. The old 1800 rows (including
+100 validation and 100 test cases) remain unchanged; append 800 additional
+training geometries per family. It verifies the original Halton sequence
+before solving anything, keeps the held-out IDs and reference fields, and
+reuses all existing FE caches. Uses the original N=1600 seed-321 training
+summary to recover the chosen vanilla architecture, LR and training budget.
+The new network trains from scratch. Training-only normalization is
+recomputed for the larger pool. Original results and checkpoints are not
+modified.
+
+From spatial_study, using the original Python environment:
+
+```bash
+export SBATCH_ACCOUNT=YOUR_ALLOCATION
+export ORIGINAL="/scratch/$SBATCH_ACCOUNT/$USER/projects/Feature_Learning"
+export STUDY_PYTHON="$ORIGINAL/env/bin/python"
+mkdir -p outputs/slurm plans
+GEN=$(sbatch --parsable --account="$SBATCH_ACCOUNT" jobs/sunbird/extend_n3200.sh "$ORIGINAL")
+GEN=${GEN%%;*}
+TRAIN=$(sbatch --parsable --account="$SBATCH_ACCOUNT" --dependency="afterok:$GEN" --job-name=deeponet_n3200 --array=0 jobs/sunbird/gpu.sh plans/deeponet_n3200.json)
+echo "FEM extension: $GEN | DeepONet: $TRAIN"
+```
+
+If the CPU job is interrupted, submit it again; completed new FE caches are
+reused. If the GPU job times out, submit the same GPU command without the
+dependency once the plan has been generated. Watch output with
+`tail -F outputs/slurm/extend_n3200_${GEN}.out`. After GPU completion:
+
+```bash
+"$STUDY_PYTHON" plots/compare_n3200.py --original "$ORIGINAL"
+```
+
+The comparison matches the old/new test cases by geometry key and checks
+reference temperatures and operating conditions. It produces RMSE,
+relative L2, and training/validation convergence against epoch and time.
+The extension script was syntax checked and its Halton continuation
+was tested on a small synthetic metadata fixture; the production FEM
+and GPU computations are to be executed on Sunbird2.
