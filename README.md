@@ -1,3 +1,9 @@
+# First-wall thermal surrogate models
+
+**Current spatial-load study (DeepONet, CNN-DeepONet, FNO): [Sunbird2 instructions and code](spatial_study/README.md).** Start there for independent Slurm tuning stages, shared FEM data generation, scaling, and all plotting packages. The original uniform-load study README follows unchanged for archival continuity.
+
+---
+
 # First-wall DeepONet surrogate
 
 Learn steady Eurofer wall temperatures from channel geometry, helium mass flow
