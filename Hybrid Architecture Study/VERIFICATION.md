@@ -1,0 +1,52 @@
+# Local software verification
+
+18 December 2026. No production jobs were submitted to Sunbird.
+
+- Ten focused checks passed. The default immutable grid contains exactly
+  400 distinct trials, with the agreed depths, widths, four frequencies and
+  four learning rates. Both networks share each selected depth/width; hidden
+  frequency stays 30, tuning size is 400 total and the five final seeds and
+  800-case training size are retained.
+- GELU/SIREN checkpoint reconstruction, chunked/full gradients and unchanged
+  updates with diagnostic logging were checked. Original data processing,
+  FEM physics and DeepONet/FNO model source copies remain byte-identical.
+- Mocked Slurm tests cover afterany dependencies, batching, prioritising an
+  unfinished trial, skipping completed trials, releasing selection only when
+  all candidates finish, fatal/cancelled job handling and bounded allocation
+  retries. Tests submit no actual scheduler jobs.
+- A real-NGSolve workflow created tiny FNO/data fixtures only under ignored
+  `verification/`, froze all reference-file hashes, bound them read-only,
+  deliberately paused hybrid training after epoch one and verified that
+  selection rejected it. It then resumed, completed a 16-configuration joint
+  grid and two final seeds, evaluated grid/physical/paired-load errors,
+  exported probes and benchmarks, and rendered the hybrid-versus-FNO report.
+- Four-epoch interrupted and uninterrupted CPU runs produced exactly equal
+  weights, optimiser and scheduler state, loss/diagnostic histories and RNG
+  state. Cases covered cooperative epoch-boundary stops, signal requests,
+  fallback to the best checkpoint, and restoration after the best-model file
+  was deliberately made inconsistent with its recovery checkpoint.
+- Physical evaluation was paused after one case; the next invocation reused
+  that case's journal and evaluated only the remaining case.
+- No tuning candidate produced test metrics. Final cached fields/probes,
+  completion markers and the two-model report were checked. Repeated execution
+  reused completed trials. Every frozen reference file remained unchanged.
+- The full end-to-end workflow passed, then passed a repeated complete check
+  after recovery safeguards were added. A transient OneDrive replacement lock
+  observed during verification is handled with a bounded Windows-only retry;
+  atomic replacement retains the previous file if replacement cannot finish.
+- All Python files compiled. All five Sunbird scripts passed `bash -n` and have
+  LF line endings. A joint-search heatmap and final contour figure were inspected.
+- SHA-256 verification of all **288 previously tracked repository files** found
+  no changes. New source and generated checks stay inside this study folder.
+
+The FEM fixture uses a coarse 24 x 16 grid, first-order elements, reduced model
+sizes and two training epochs for workflow verification. Its errors are not
+production accuracy estimates. Checks used the workspace Python 3.14/PyTorch
+2.11 environment on CPU. Production should reuse the baseline Python
+3.12/PyTorch 2.6 environment on Sunbird.
+
+Real Slurm signal delivery, accounting permissions and CUDA continuation have
+not been exercised locally. They must be verified on Sunbird. Abrupt termination
+can replay work since the latest safe checkpoint; exact GPU bitwise equivalence
+across different hardware or library versions is not promised. The controller
+requires the site's normal ability to submit batch jobs from CPU compute jobs.
