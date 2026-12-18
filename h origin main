@@ -1,0 +1,53 @@
+ Fixed Geometry Study/.gitignore                    |  12 [32m+[m
+ Fixed Geometry Study/ATTRIBUTION.md                |  18 [32m+[m
+ Fixed Geometry Study/LICENSE                       | 674 [32m+++++++++++++++++++++[m
+ Fixed Geometry Study/README.md                     | 232 [32m+++++++[m
+ Fixed Geometry Study/VERIFICATION.md               |  38 [32m++[m
+ Fixed Geometry Study/jobs/sunbird/common.sh        |  11 [32m+[m
+ Fixed Geometry Study/jobs/sunbird/cpu.sh           |   8 [32m+[m
+ Fixed Geometry Study/jobs/sunbird/gpu.sh           |   9 [32m+[m
+ Fixed Geometry Study/jobs/sunbird/start.sh         |  12 [32m+[m
+ Fixed Geometry Study/jobs/sunbird/submit.sh        |  15 [32m+[m
+ Fixed Geometry Study/requirements.txt              |   6 [32m+[m
+ Fixed Geometry Study/run.py                        | 347 [32m+++++++++++[m
+ Fixed Geometry Study/src/__init__.py               |   0
+ Fixed Geometry Study/src/activation_spec.py        |   8 [32m+[m
+ Fixed Geometry Study/src/analysis/__init__.py      |   0
+ Fixed Geometry Study/src/analysis/audit.py         |  69 [32m+++[m
+ Fixed Geometry Study/src/analysis/benchmark.py     |  69 [32m+++[m
+ Fixed Geometry Study/src/analysis/comparison.py    | 339 [32m+++++++++++[m
+ Fixed Geometry Study/src/analysis/metrics.py       | 136 [32m+++++[m
+ .../src/analysis/physical_evaluation.py            |  98 [32m+++[m
+ Fixed Geometry Study/src/analysis/plots.py         |  26 [32m+[m
+ Fixed Geometry Study/src/analysis/probes.py        | 114 [32m++++[m
+ .../src/analysis/reconstruction.py                 |  78 [32m+++[m
+ Fixed Geometry Study/src/analysis/response.py      |  71 [32m+++[m
+ Fixed Geometry Study/src/analysis/search_plot.py   |  48 [32m++[m
+ Fixed Geometry Study/src/config.py                 | 321 [32m++++++++++[m
+ Fixed Geometry Study/src/data/__init__.py          |   0
+ Fixed Geometry Study/src/data/dataset.py           | 126 [32m++++[m
+ Fixed Geometry Study/src/data/design.py            |  49 [32m++[m
+ Fixed Geometry Study/src/data/fixed_geometry.py    |  16 [32m+[m
+ Fixed Geometry Study/src/data/generate.py          | 160 [32m+++++[m
+ Fixed Geometry Study/src/data/operating_design.py  |  86 [32m+++[m
+ Fixed Geometry Study/src/data/protocol.py          |   2 [32m+[m
+ Fixed Geometry Study/src/data/spatial_design.py    |  86 [32m+++[m
+ Fixed Geometry Study/src/fem/__init__.py           |   0
+ Fixed Geometry Study/src/fem/convection.py         |  31 [32m+[m
+ Fixed Geometry Study/src/fem/geometry.py           | 111 [32m++++[m
+ Fixed Geometry Study/src/fem/process_solver.py     |  53 [32m++[m
+ Fixed Geometry Study/src/fem/quadrature.py         |  37 [32m++[m
+ Fixed Geometry Study/src/fem/solver.py             |  76 [32m+++[m
+ Fixed Geometry Study/src/models/__init__.py        |   0
+ Fixed Geometry Study/src/models/build.py           |  35 [32m++[m
+ Fixed Geometry Study/src/models/deeponet.py        | 117 [32m++++[m
+ Fixed Geometry Study/src/models/fno.py             |  96 [32m+++[m
+ Fixed Geometry Study/src/training/__init__.py      |   0
+ Fixed Geometry Study/src/training/runtime.py       | 401 [32m++++++++++++[m
+ Fixed Geometry Study/src/training/trainer.py       | 337 [32m+++++++++++[m
+ Fixed Geometry Study/study.json                    | 150 [32m+++++[m
+ Fixed Geometry Study/tests/resume_check.py         |  41 [32m++[m
+ Fixed Geometry Study/tests/run_checks.py           |  75 [32m+++[m
+ Fixed Geometry Study/tests/test_study.py           | 179 [32m++++++[m
+ Fixed Geometry Study/tests/validate_outputs.py     |  57 [32m++[m
+ 52 files changed, 5080 insertions(+)
