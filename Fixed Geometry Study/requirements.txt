@@ -1,0 +1,6 @@
+numpy>=1.26
+scipy>=1.15
+matplotlib>=3.8
+pandas>=2
+ngsolve>=6.2.2406
+# Install the appropriate PyTorch build separately; tested on Sunbird2 with 2.6.0+cu124.

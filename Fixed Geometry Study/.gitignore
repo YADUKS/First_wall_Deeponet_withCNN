@@ -1,0 +1,12 @@
+/data/
+/outputs/
+/experiments/
+/plans/
+/verification/
+/env/
+/.venv/
+__pycache__/
+*.py[cod]
+*.npz
+*.pt
+*.tar.gz
