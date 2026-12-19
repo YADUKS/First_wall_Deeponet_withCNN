@@ -50,3 +50,24 @@ not been exercised locally. They must be verified on Sunbird. Abrupt termination
 can replay work since the latest safe checkpoint; exact GPU bitwise equivalence
 across different hardware or library versions is not promised. The controller
 requires the site's normal ability to submit batch jobs from CPU compute jobs.
+
+## Accounting-access correction
+
+Sunbird logs subsequently showed all ten tasks in a submitted batch completing
+successfully while its continuation CPU job failed to reach the accounting
+database. The controller queried `sacct` before checking the completion markers.
+
+The correction defers scheduler queries until an unfinished submitted task is
+found. Fully completed batches advance without accounting access. Failed
+accounting requests are cached, and recent job states can fall back to
+`scontrol`. Unknown or purged states are still reported explicitly; they do not
+imply success or permission to retry a cancellation.
+
+All 15 focused tests passed, including five new regressions: the exact
+400-trial scenario with tasks 0--9 complete advances to 10--19 without calling
+accounting; unavailable accounting uses the controller fallback once per task;
+array identities and states are parsed correctly; loss of both state sources
+does not guess a result; delayed cancellation records retain the stop policy.
+Python sources compiled. Scientific settings, plans, checkpoints, worker code
+and all other studies were left unchanged by this correction. Live Sunbird
+scheduler access still requires verification after deploying the fix.

@@ -88,7 +88,11 @@ setting, not an assumption about Sunbird's maximum permitted wall time.
   display this allocation as **FAILED / 75:0**; that is the expected cooperative
   boundary, not a failed trial. It cannot enter winner selection.
 - The controller runs with an **afterany** dependency, checks durable completion
-  markers and Slurm accounting, and resubmits recoverable unfinished work.
+  markers first, and resubmits recoverable unfinished work. A fully completed
+  batch advances without querying the accounting database. Only unfinished
+  tasks require scheduler-state checks: `sacct` results are cached, with
+  `scontrol` as a fallback for recent records when accounting is inaccessible.
+  Failed accounting access is not repeatedly retried from the same host.
   TIMEOUT, NODE_FAIL, BOOT_FAIL and PREEMPTED allocations can recover as well.
   Automatic Slurm requeue support is not required.
 - A completed training phase is retained if evaluation stops. Grid/physical
@@ -112,6 +116,9 @@ per-array throttle of five. At each array-round boundary it prioritises
 unfinished earlier trials, then starts further configurations. It does not wait
 for the entire 400-trial search before resuming the first batch. A default
 limit of 20 submitted allocations per trial prevents an endless recovery loop.
+Sunbird has rejected a 50-task submission under the user's QoS. Set
+`SUBMISSION_BATCH_SIZE=10` as below to leave submission headroom for controller
+jobs. This operational override does not change the grid or an existing binding.
 
 ## Sunbird setup and automatic launch
 
@@ -121,6 +128,7 @@ After committing/pushing this folder and pulling the repository on Sunbird:
 cd "/scratch/$USER/First_wall_Deeponet_withCNN/Hybrid Architecture Study"
 export SBATCH_ACCOUNT=YOUR_ALLOCATION
 export MAX_PARALLEL=5
+export SUBMISSION_BATCH_SIZE=10
 export STUDY_PYTHON="$(cd '../Siren Study' && pwd)/.venv/sunbird312/bin/python"
 mkdir -p outputs/slurm plans
 "$STUDY_PYTHON" --version
@@ -150,7 +158,7 @@ Operational overrides for future submissions:
 
 ```bash
 export MAX_PARALLEL=5
-export SUBMISSION_BATCH_SIZE=50
+export SUBMISSION_BATCH_SIZE=10
 export MAX_ALLOCATIONS=20
 ```
 
@@ -191,6 +199,11 @@ instead of being automatically revived. Before intentionally stopping the
 study, cancel both its active array and its queued continuation controller.
 
 ## Manual stage route
+
+For direct manual GPU batches without any continuation controllers, see
+[`MANUAL_BATCHES.md`](MANUAL_BATCHES.md). It lists every remaining ten-trial
+range and the separate selector, final-training and comparison commands. In
+that route, paused/time-limited batches must be resubmitted manually.
 
 Use this instead of the automatic launch when you want to control each stage.
 Batch continuation still operates automatically within each stage.

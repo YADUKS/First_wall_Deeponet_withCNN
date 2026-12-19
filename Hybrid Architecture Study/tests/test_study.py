@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -179,6 +180,69 @@ class StudyChecks(unittest.TestCase):
                     patch.object(controller,'submit_job',side_effect=['501','502']) as submit:
                 controller.dispatch(path)
             self.assertIn('--array=1,2%2',submit.call_args_list[0].args[0])
+
+    def test_completed_batch_advances_without_accounting_access(self):
+        base=ROOT/'verification';base.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=base) as temporary:
+            location=Path(temporary);self.assertTrue(location.resolve().is_relative_to(ROOT))
+            binding=location/'binding.json';run.write(binding,dict(control=dict(max_allocations=20)))
+            rows=[asdict(Settings(results_root=str(location/'out'),run_name=f'trial{i}')) for i in range(400)]
+            plan=dict(stage='tune',binding_path=str(binding),tasks=rows)
+            path=location/'hybrid_tune.json';run.write(path,plan)
+            folder=location/'submissions'
+            record=folder/'hybrid_tune_round_000.json'
+            run.write(record,dict(plan_sha256=run.file_digest(path),array='101856',controller='101857',
+                                  automatic=True,indices=list(range(10)),round=0))
+            run.write(folder/'hybrid_tune.current.json',dict(record=str(record)))
+            denied=subprocess.CalledProcessError(1,'sacct',stderr='Network is unreachable')
+            with patch.dict(os.environ,{'SBATCH_ACCOUNT':'test','MAX_PARALLEL':'10','SUBMISSION_BATCH_SIZE':'10'}), \
+                    patch.object(run,'load_plan',return_value=plan), \
+                    patch.object(run,'task_complete',side_effect=lambda c,p,s,i:i<10), \
+                    patch.object(controller,'active',return_value=False), \
+                    patch.object(controller,'accounting',side_effect=denied) as accounting, \
+                    patch.object(controller,'controller_state',side_effect=AssertionError('Unexpected query')) as control, \
+                    patch.object(controller,'submit_job',side_effect=['101900','101901']) as submit:
+                controller.dispatch(path)
+            accounting.assert_not_called();control.assert_not_called()
+            self.assertIn('--array='+','.join(map(str,range(10,20)))+'%10',submit.call_args_list[0].args[0])
+            saved=run.read(folder/'hybrid_tune_round_001.json')
+            self.assertEqual(saved['indices'],list(range(10,20)))
+
+    def test_accounting_failure_uses_controller_and_is_cached(self):
+        denied=subprocess.CalledProcessError(1,'sacct',stderr='Network is unreachable')
+        cache={}
+        with patch.object(controller,'accounting',side_effect=denied) as accounting, \
+                patch.object(controller,'controller_state',side_effect=[('TIMEOUT','0:0'),('FAILED','75:0')]) as control:
+            first=controller.terminal_state('101','101_0',cache)
+            second=controller.terminal_state('101','101_1',cache)
+        accounting.assert_called_once_with('101')
+        self.assertEqual(control.call_count,2)
+        self.assertEqual(controller.classify({'state':'running'},first),'resume')
+        self.assertEqual(controller.classify({'state':'paused'},second),'resume')
+
+    def test_controller_state_parses_array_identity(self):
+        output='JobId=20002 ArrayJobId=101856 ArrayTaskId=3%10 JobState=TIMEOUT ExitCode=0:0\n'
+        completed=subprocess.CompletedProcess(['scontrol'],0,output,'')
+        with patch.object(controller.subprocess,'run',return_value=completed) as query:
+            self.assertEqual(controller.controller_state('101856_3'),('TIMEOUT','0:0'))
+            with self.assertRaises(RuntimeError):controller.controller_state('101856_4')
+        self.assertEqual(query.call_args.args[0],['scontrol','--oneliner','show','job','101856_4'])
+
+    def test_unknown_state_is_not_inferred_when_both_services_fail(self):
+        denied=subprocess.CalledProcessError(1,'sacct',stderr='Network is unreachable')
+        with patch.object(controller,'accounting',side_effect=denied), \
+                patch.object(controller,'controller_state',side_effect=RuntimeError('Invalid job id')), \
+                patch.object(controller.time,'sleep') as sleep:
+            with self.assertRaisesRegex(RuntimeError,'login node'):
+                controller.terminal_state('101','101_0',{})
+        sleep.assert_not_called()
+
+    def test_delayed_accounting_retains_cancellation_policy(self):
+        with patch.object(controller,'accounting',side_effect=[{}, {'101_0':('CANCELLED','0:15')}]), \
+                patch.object(controller,'controller_state',side_effect=RuntimeError('Invalid job id')), \
+                patch.object(controller.time,'sleep'):
+            state=controller.terminal_state('101','101_0',{})
+        self.assertEqual(controller.classify({'state':'paused'},state),'fatal')
 
     def test_controller_stops_for_fatal_errors_and_limits(self):
         base=ROOT/'verification';base.mkdir(exist_ok=True)

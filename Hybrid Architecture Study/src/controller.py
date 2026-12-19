@@ -34,13 +34,67 @@ def active(job):
 
 def accounting(job):
     output = subprocess.check_output(['sacct','--array','-X','-n','-P','-j',str(job),
-                                      '--format=JobID,State,ExitCode'], text=True)
+                                      '--format=JobID,State,ExitCode'], text=True,
+                                     stderr=subprocess.PIPE,timeout=30)
     result = {}
     for line in output.splitlines():
         fields = line.strip().split('|')
         if len(fields) == 3 and '.' not in fields[0]:
             result[fields[0]] = (fields[1].split()[0].rstrip('+'), fields[2])
     return result
+
+
+def controller_state(job):
+    """Query slurmctld rather than the accounting database for a recent task."""
+    result = subprocess.run(['scontrol','--oneliner','show','job',str(job)],
+                            text=True,capture_output=True,timeout=30)
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or f'scontrol exited {result.returncode}')
+    for line in result.stdout.splitlines():
+        fields = dict(item.split('=',1) for item in line.split() if '=' in item)
+        identifier = fields.get('JobId')
+        if 'ArrayJobId' in fields and 'ArrayTaskId' in fields:
+            identifier = fields['ArrayJobId']+'_'+fields['ArrayTaskId'].split('%',1)[0]
+        if identifier == str(job) and 'JobState' in fields and 'ExitCode' in fields:
+            return fields['JobState'],fields['ExitCode']
+    raise RuntimeError(f'scontrol did not return a state and exit code for {job}')
+
+
+def terminal_state(array,job,cache):
+    """Lazy scheduler lookup, only for an unfinished task from a finished array.
+
+Completed trial artifacts need neither scheduler service. Failed accounting
+access is cached for the round; recent tasks can still be classified through
+slurmctld. Unknown/purged states remain explicit rather than implying TIMEOUT.
+"""
+    def refresh():
+        cache['queried'] = True
+        try:
+            cache.setdefault('states',{}).update(accounting(array))
+        except (subprocess.SubprocessError,OSError) as exc:
+            detail = getattr(exc,'stderr',None) or str(exc)
+            cache['error'] = str(detail).strip()
+    if not cache.get('queried'): refresh()
+    if job in cache.get('states',{}): return cache['states'][job]
+    try:
+        state = controller_state(job)
+    except (subprocess.SubprocessError,OSError,RuntimeError) as exc:
+        control_error = str(exc)
+    else:
+        cache.setdefault('states',{})[job] = state
+        return state
+    # Give accessible accounting time to catch up after the afterany barrier.
+    # A failed database connection is not repeatedly retried from this host.
+    for attempt in range(3):
+        if cache.get('error'): break
+        time.sleep(2);refresh()
+        if job in cache.get('states',{}):return cache['states'][job]
+    raise RuntimeError(
+        f'Cannot determine the terminal state of unfinished task {job}. '
+        f'sacct: {cache.get("error","no accounting record")}; scontrol: {control_error}. '
+        'Completed trials are preserved. Rerun submit from a login node where '
+        'accounting is accessible, or ask site support to restore scheduler access. '
+        'No unknown task was automatically retried.')
 
 
 def classify(saved, scheduler):
@@ -76,7 +130,7 @@ def dispatch(path, automatic=False, previous=None):
             if previous is None and record.get('controller') and active(record['controller']):
                 print(f'Continuation {record["controller"]} is already queued/running.',flush=True); return
         pending, failures = [], []
-        states = accounting(record['array']) if record else {}
+        scheduler_cache = {}
         for index, row in enumerate(plan['tasks']):
             cfg = Settings(**row)
             if task_complete(cfg,plan,path,index): continue
@@ -84,17 +138,11 @@ def dispatch(path, automatic=False, previous=None):
             saved = read(marker) if marker.exists() else {}
             if record and index in record['indices']:
                 job = f'{record["array"]}_{index}'
-                # Accounting can lag the afterany controller slightly. Poll only
-                # unresolved records, never guess that an unknown job timed out.
-                for attempt in range(4):
-                    if job in states: break
-                    time.sleep(2); states = accounting(record['array'])
-                if job not in states:
-                    raise RuntimeError(f'Accounting not ready for {job}; rerun submit after it appears.')
-                decision = classify(saved,states[job])
+                scheduler = terminal_state(record['array'],job,scheduler_cache)
+                decision = classify(saved,scheduler)
                 if decision == 'active': raise RuntimeError(f'{job} is unexpectedly active; no duplicate.')
                 if decision != 'resume':
-                    failures.append(dict(index=index,job=job,scheduler=states[job],status=saved));continue
+                    failures.append(dict(index=index,job=job,scheduler=scheduler,status=saved));continue
             elif saved.get('state') == 'failed':
                 failures.append(dict(index=index,status=saved));continue
             elif saved.get('state') == 'running':
