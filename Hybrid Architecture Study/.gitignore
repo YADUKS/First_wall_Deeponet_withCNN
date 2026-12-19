@@ -1,6 +1,7 @@
 /data/
 /outputs/
 /experiments/
+/staged/
 /plans/
 /verification/
 /env/

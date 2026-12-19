@@ -34,7 +34,7 @@ def save(figure, path):
     plt.close(figure)
 
 
-def load_results(hybrid_plan, binding):
+def load_results(hybrid_plan, binding, results_prefix=None):
     from run import ROOT, PROTOCOL, read
     from src.baselines import SOURCE_PROTOCOL, reference_settings
     root = Path(binding['baseline_root']).resolve()
@@ -50,7 +50,7 @@ def load_results(hybrid_plan, binding):
         for row in plan['tasks']:
             if model == 'hybrid':
                 saved_root = Path(row['results_root']).resolve()
-                output = saved_root if saved_root.is_relative_to(ROOT) and saved_root.exists() else ROOT/'experiments/Hybrid_DeepONet/outputs'
+                output = saved_root if saved_root.is_relative_to(ROOT) and saved_root.exists() else ROOT/(results_prefix or 'experiments/Hybrid_DeepONet/outputs')
                 cfg = Settings(**{**row, 'results_root':str(output)})
             else:
                 cfg = reference_settings(row, root, model)
@@ -311,13 +311,14 @@ def field_figures(results, cases, out, all_cases):
     write_rows(out/'figure_cases.csv', selection)
 
 
-def compare(hybrid_plan, output, all_cases=False, baseline_root=None):
+def compare(hybrid_plan, output, all_cases=False, baseline_root=None, results_prefix=None):
     from run import ROOT, local_path, write, read
     from src.baselines import verify
     from src.data.design import file_digest
     plan = read(hybrid_plan)
     binding_path = Path(plan['binding_path'])
-    if not binding_path.is_file(): binding_path = ROOT/'plans/binding.json'
+    if not binding_path.is_file():
+        binding_path = ROOT/('plans/staged/binding.json' if plan.get('search_mode') == 'staged' else 'plans/binding.json')
     require(file_digest(binding_path) == plan['binding_sha256'], 'Binding provenance mismatch.')
     binding = read(binding_path)
     if baseline_root is not None: binding['baseline_root'] = str(Path(baseline_root).resolve())
@@ -326,7 +327,7 @@ def compare(hybrid_plan, output, all_cases=False, baseline_root=None):
     matplotlib.use('Agg')
     out = local_path(output)
     out.mkdir(parents=True, exist_ok=True)
-    results, accuracy, cases = load_results(hybrid_plan, binding)
+    results, accuracy, cases = load_results(hybrid_plan, binding, results_prefix)
     summary = aggregate(accuracy)
     write_rows(out/'accuracy_by_seed.csv', accuracy)
     write_rows(out/'accuracy_summary.csv', summary)

@@ -71,3 +71,35 @@ does not guess a result; delayed cancellation records retain the stop policy.
 Python sources compiled. Scientific settings, plans, checkpoints, worker code
 and all other studies were left unchanged by this correction. Live Sunbird
 scheduler access still requires verification after deploying the fix.
+
+## Sequential search route
+
+The additional `staged_run.py` route uses separate controls, plans, run names
+and output directories. Its production counts are 25 architecture, four
+frequency, four learning-rate and five final-seed trials. Architecture begins
+at initial LR 3e-5 and first omega 30; hidden omega remains 30 throughout.
+
+- All 19 focused tests passed: the existing 15 joint-search/controller checks
+  and four staged-search checks. New checks cover counts/settings, freezing
+  preceding winners, phase-specific provenance, plan immutability, output/run
+  separation, invalid initial values and incomplete-candidate rejection.
+- `tests/run_staged_checks.py` passed a real-FEM workflow with a tiny grid of
+  four architectures, two frequencies, two learning rates and two final seeds.
+  A deliberate epoch-one pause exited 75, could not reach winner selection,
+  and resumed to completion. Every tuning phase produced validation metrics
+  only. Final runs produced test fields, physical/response diagnostics, probes
+  and benchmarks, and completed trials were reused on repeat execution.
+- Per-phase validation CSVs and PNG/PDF figures, final two-model CSVs,
+  contours and probe figures were checked. The architecture heatmap and one
+  final contour figure were inspected. All frozen FEM/FNO reference hashes
+  were unchanged.
+- The existing joint-search comparison command also completed after the
+  shared report loader gained a separate fallback path for staged downloads.
+  Python compilation and the two new Sunbird launch-script syntax checks
+  passed; these checks submitted no cluster jobs.
+
+The fixture uses a coarse grid and two training epochs; it verifies workflow
+correctness rather than predictive performance. Production staged search has
+not been run. GPU/Slurm signal delivery still requires Sunbird verification.
+Manual phase submission retains safe checkpoints but requires the user to
+resubmit paused tasks and explicitly launch each subsequent phase.

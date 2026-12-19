@@ -1,5 +1,9 @@
 # Hybrid Architecture Study: GELU branch, SIREN trunk versus FNO
 
+**For the sequential width/depth -> frequency -> learning-rate study, use
+[STAGED_STUDY.md](STAGED_STUDY.md).** It has separate plans/results and manual
+Sunbird commands. The joint 400-trial route below is retained for existing runs.
+
 An isolated joint hyperparameter study using the original **variable-geometry**
 first-wall dataset. This is separate from `Fixed Geometry Study` and from the
 completed `Hybrid DeepONet Study`. No existing source files, FEM data or results
