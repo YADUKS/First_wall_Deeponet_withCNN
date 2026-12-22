@@ -103,3 +103,45 @@ correctness rather than predictive performance. Production staged search has
 not been run. GPU/Slurm signal delivery still requires Sunbird verification.
 Manual phase submission retains safe checkpoints but requires the user to
 resubmit paused tasks and explicitly launch each subsequent phase.
+
+## Hidden-frequency extension
+
+The additional `hidden_frequency_run.py` route freezes the completed staged
+winner at two hidden layers of 40 neurons, first omega 10, latent size 128
+and initial LR 3e-5. It creates five new tuning tasks for hidden frequencies
+1, 5, 10, 20 and 50, and includes the completed hidden-30 tuning result as
+the sixth validation candidate. The reused candidate is identified from the
+actual staged LR plan/winner; no metric is hard-coded into the implementation.
+
+- All **24 focused checks passed**: the existing 15 joint/controller checks,
+  four staged checks and five hidden-frequency checks. New checks cover the
+  exact five-new/six-total design, fixed settings, seed/size preservation,
+  frequency-dependent sine/output initialization, checkpoint reconstruction,
+  six-way selection, baseline ties, changed-source rejection, immutable plans
+  and both final-run reuse/training decisions. Model size remains 505,737.
+- `tests/run_hidden_frequency_checks.py` passed a tiny real-FEM workflow.
+  It constructed a completed two-hidden-layer staged reference, froze its
+  hashes, deliberately paused/resumed one new trial, completed five new
+  frequencies and ranked all six candidates using validation only. A new
+  winning frequency completed two fixture final seeds and the FNO report.
+- A second tiny fixture compared hidden frequency 1 against the actual
+  completed hidden-30 candidate. The old candidate won; the final plan
+  reported zero new training tasks, reused both original final runs and
+  produced the standard FNO comparison. Its new experiment files were
+  unchanged by the final reuse calls.
+- Every source staged/FNO/FEM file hash remained unchanged. No new tuning
+  trial produced test metrics. Per-frequency CSVs and the PNG/PDF sweep,
+  final contours/probes and study provenance were checked. The six-candidate
+  validation figure was inspected and marks the reused candidate explicitly.
+- Shared staged-worker changes are optional protocol hooks; the default
+  staged route also ran through its original preparation, tuning phases and
+  final workers in the fixture. The final report loader retains its existing
+  behavior and additionally recognizes the hidden-frequency binding location.
+  Python compilation, LF endings and `bash -n` checks passed for both new
+  Sunbird launchers. No jobs were submitted.
+
+Fixture training uses a coarse 24 x 16 FEM grid, width 8, latent size 8 and
+two epochs. Its winners/errors are software checks rather than production
+results. Actual Sunbird/CUDA operation and signal delivery remain untested
+for this extension. The existing checkpoint/resume mechanism is retained;
+paused jobs and later phases are submitted manually.

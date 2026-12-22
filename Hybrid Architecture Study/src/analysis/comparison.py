@@ -318,7 +318,9 @@ def compare(hybrid_plan, output, all_cases=False, baseline_root=None, results_pr
     plan = read(hybrid_plan)
     binding_path = Path(plan['binding_path'])
     if not binding_path.is_file():
-        binding_path = ROOT/('plans/staged/binding.json' if plan.get('search_mode') == 'staged' else 'plans/binding.json')
+        fallbacks = {'staged': 'plans/staged/binding.json',
+                     'hidden_frequency': 'plans/hidden_frequency/binding.json'}
+        binding_path = ROOT/fallbacks.get(plan.get('search_mode'), 'plans/binding.json')
     require(file_digest(binding_path) == plan['binding_sha256'], 'Binding provenance mismatch.')
     binding = read(binding_path)
     if baseline_root is not None: binding['baseline_root'] = str(Path(baseline_root).resolve())

@@ -156,10 +156,11 @@ def identity(plan,path,index):
                 run_name=plan['tasks'][index]['run_name'],stage=plan['stage'],index=index)
 
 
-def task_complete(cfg,plan,path,index):
+def task_complete(cfg,plan,path,index,runtime=None):
     marker=Path(cfg.outdir)/'run_status.json'
     if not marker.exists():return False
-    saved=read(marker);expected=identity(plan,path,index)
+    saved=read(marker)
+    expected=identity(plan,path,index) if runtime is None else runtime.identity(plan,path,index)
     if any(saved.get(k)!=v for k,v in expected.items()):raise ValueError('Trial status provenance mismatch.')
     if saved['state']!='complete':return False
     if not same_run(cfg,plan):raise ValueError('Complete marker without completed training.')
@@ -178,18 +179,24 @@ def task_complete(cfg,plan,path,index):
     return True
 
 
-def worker(path,index=None,device=None,threads=None,seconds=None,reserve=None,epoch_limit=0):
+def worker(path,index=None,device=None,threads=None,seconds=None,reserve=None,epoch_limit=0,runtime=None):
     from src.continuation import Allocation,FileLock,Paused
-    plan=load_plan(path)
+    # Extensions can share checkpoint/evaluation handling without changing the
+    # existing staged protocol or writing to its completed run directories.
+    load=load_plan if runtime is None else runtime.load_plan
+    complete=task_complete if runtime is None else runtime.task_complete
+    run_identity=identity if runtime is None else runtime.identity
+    matches=same_run if runtime is None else runtime.same_run
+    plan=load(path)
     index=int(os.environ.get('SLURM_ARRAY_TASK_ID','0')) if index is None else index
     if not 0<=index<len(plan['tasks']):raise IndexError(index)
     cfg=Settings(**plan['tasks'][index]);cfg=replace(cfg,device=device or cfg.device,cpu_threads=threads or cfg.cpu_threads)
     control=read(plan['binding_path'])['control']
     seconds=control.get('allocation_seconds',86400.) if seconds is None else seconds
     reserve=control.get('reserve_seconds',900.) if reserve is None else reserve
-    expected=identity(plan,path,index);marker=Path(cfg.outdir)/'run_status.json'
+    expected=run_identity(plan,path,index);marker=Path(cfg.outdir)/'run_status.json'
     with FileLock(ROOT/'plans/locks'/f'{cfg.run_name}.lock'):
-        if task_complete(cfg,plan,path,index):
+        if complete(cfg,plan,path,index):
             print('Reusing completed trial',cfg.run_name,flush=True);return 'complete'
         old=read(marker) if marker.exists() else {}
         if old and any(old.get(k)!=v for k,v in expected.items()):raise ValueError('Trial identity changed.')
@@ -209,7 +216,7 @@ def worker(path,index=None,device=None,threads=None,seconds=None,reserve=None,ep
                 from src.analysis.probes import export_run
                 from src.analysis.benchmark import benchmark_model,hardware_report
                 phase='training'
-                if not same_run(cfg,plan):
+                if not matches(cfg,plan):
                     cfg.resume=any(p.exists() for p in (Path(cfg.checkpoint_outdir)/'last_checkpoint.pt',Path(cfg.model_path)))
                     train_model(cfg,score_validation=False,allocation=budget)
                     write(Path(cfg.log_outdir)/'hardware.json',hardware_report())

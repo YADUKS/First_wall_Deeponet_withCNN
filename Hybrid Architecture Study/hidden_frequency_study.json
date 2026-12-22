@@ -1,0 +1,16 @@
+{
+  "source_tuning_plan": "plans/staged/lr.json",
+  "source_winner": "plans/staged/lr.winner.json",
+  "source_final_plan": "plans/staged/final.json",
+  "plan_root": "plans/hidden_frequency",
+  "output_root": "hidden_frequency",
+  "layers": 2,
+  "neurons": 40,
+  "latent_dim": 128,
+  "first_omega": 10.0,
+  "lr": 0.00003,
+  "baseline_hidden_omega": 30.0,
+  "hidden_omegas": [1.0, 5.0, 10.0, 20.0, 30.0, 50.0],
+  "allocation_seconds": 86400.0,
+  "reserve_seconds": 900.0
+}

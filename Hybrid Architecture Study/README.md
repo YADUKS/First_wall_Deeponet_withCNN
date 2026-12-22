@@ -1,5 +1,10 @@
 # Hybrid Architecture Study: GELU branch, SIREN trunk versus FNO
 
+**For the hidden-frequency extension of the completed 2 x 40 winner, use
+[HIDDEN_FREQUENCY_STUDY.md](HIDDEN_FREQUENCY_STUDY.md).** It trains five new
+candidates, reuses the existing frequency-30 tuning candidate and selects
+among all six before the final FNO comparison.
+
 **For the sequential width/depth -> frequency -> learning-rate study, use
 [STAGED_STUDY.md](STAGED_STUDY.md).** It has separate plans/results and manual
 Sunbird commands. The joint 400-trial route below is retained for existing runs.
